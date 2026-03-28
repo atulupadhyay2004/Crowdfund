@@ -1,0 +1,17 @@
+{
+  "name": "ecofund",
+  "version": "1.0.0",
+  "description": "Decentralised environmental crowdfunding DApp",
+  "scripts": {
+    "compile":        "npx hardhat compile",
+    "test":           "npx hardhat test",
+    "node":           "npx hardhat node",
+    "deploy:local":   "npx hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "npx hardhat run scripts/deploy.js --network sepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.22.0"
+  },
+  "license": "MIT"
+}

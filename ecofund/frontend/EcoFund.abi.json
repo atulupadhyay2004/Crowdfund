@@ -1,0 +1,257 @@
+[
+  {
+    "inputs": [],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true,  "internalType": "uint256", "name": "id",       "type": "uint256" },
+      { "indexed": true,  "internalType": "address", "name": "creator",  "type": "address" },
+      { "indexed": false, "internalType": "string",  "name": "title",    "type": "string"  },
+      { "indexed": false, "internalType": "uint256", "name": "goal",     "type": "uint256" },
+      { "indexed": false, "internalType": "uint256", "name": "deadline", "type": "uint256" }
+    ],
+    "name": "CampaignCreated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true,  "internalType": "uint256", "name": "campaignId",      "type": "uint256" },
+      { "indexed": false, "internalType": "uint256", "name": "unspentReturned", "type": "uint256" }
+    ],
+    "name": "CampaignClosed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true,  "internalType": "uint256", "name": "campaignId", "type": "uint256" },
+      { "indexed": true,  "internalType": "address", "name": "donor",      "type": "address" },
+      { "indexed": false, "internalType": "uint256", "name": "amount",     "type": "uint256" },
+      { "indexed": false, "internalType": "string",  "name": "message",    "type": "string"  }
+    ],
+    "name": "Donated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true,  "internalType": "uint256", "name": "campaignId", "type": "uint256" },
+      { "indexed": true,  "internalType": "address", "name": "recipient",  "type": "address" },
+      { "indexed": false, "internalType": "uint256", "name": "amount",     "type": "uint256" },
+      { "indexed": false, "internalType": "string",  "name": "purpose",    "type": "string"  }
+    ],
+    "name": "FundsSpent",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      { "indexed": true,  "internalType": "uint256", "name": "campaignId", "type": "uint256" },
+      { "indexed": true,  "internalType": "address", "name": "donor",      "type": "address" },
+      { "indexed": false, "internalType": "uint256", "name": "amount",     "type": "uint256" }
+    ],
+    "name": "Refunded",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "campaignCount",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "string",  "name": "_title",        "type": "string"  },
+      { "internalType": "string",  "name": "_description",  "type": "string"  },
+      { "internalType": "string",  "name": "_category",     "type": "string"  },
+      { "internalType": "string",  "name": "_location",     "type": "string"  },
+      { "internalType": "string",  "name": "_milestone",    "type": "string"  },
+      { "internalType": "uint256", "name": "_goal",         "type": "uint256" },
+      { "internalType": "uint256", "name": "_durationDays", "type": "uint256" }
+    ],
+    "name": "createCampaign",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_campaignId", "type": "uint256" },
+      { "internalType": "string",  "name": "_message",    "type": "string"  }
+    ],
+    "name": "donate",
+    "outputs": [],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256",         "name": "_campaignId", "type": "uint256" },
+      { "internalType": "address payable", "name": "_recipient",  "type": "address" },
+      { "internalType": "uint256",         "name": "_amount",     "type": "uint256" },
+      { "internalType": "string",          "name": "_purpose",    "type": "string"  }
+    ],
+    "name": "spendFunds",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_campaignId", "type": "uint256" }
+    ],
+    "name": "closeCampaign",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_id", "type": "uint256" }
+    ],
+    "name": "getCampaign",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "id",           "type": "uint256" },
+          { "internalType": "address", "name": "creator",      "type": "address" },
+          { "internalType": "string",  "name": "title",        "type": "string"  },
+          { "internalType": "string",  "name": "description",  "type": "string"  },
+          { "internalType": "string",  "name": "category",     "type": "string"  },
+          { "internalType": "string",  "name": "location",     "type": "string"  },
+          { "internalType": "string",  "name": "milestone",    "type": "string"  },
+          { "internalType": "uint256", "name": "goal",         "type": "uint256" },
+          { "internalType": "uint256", "name": "raised",       "type": "uint256" },
+          { "internalType": "uint256", "name": "spent",        "type": "uint256" },
+          { "internalType": "uint256", "name": "deadline",     "type": "uint256" },
+          { "internalType": "bool",    "name": "closed",       "type": "bool"    },
+          { "internalType": "bool",    "name": "refundIssued", "type": "bool"    },
+          { "internalType": "uint256", "name": "donorCount",   "type": "uint256" },
+          { "internalType": "uint256", "name": "spendCount",   "type": "uint256" },
+          { "internalType": "uint256", "name": "messageCount", "type": "uint256" }
+        ],
+        "internalType": "struct EcoFund.CampaignView",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_from",  "type": "uint256" },
+      { "internalType": "uint256", "name": "_count", "type": "uint256" }
+    ],
+    "name": "getCampaigns",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "id",           "type": "uint256" },
+          { "internalType": "address", "name": "creator",      "type": "address" },
+          { "internalType": "string",  "name": "title",        "type": "string"  },
+          { "internalType": "string",  "name": "description",  "type": "string"  },
+          { "internalType": "string",  "name": "category",     "type": "string"  },
+          { "internalType": "string",  "name": "location",     "type": "string"  },
+          { "internalType": "string",  "name": "milestone",    "type": "string"  },
+          { "internalType": "uint256", "name": "goal",         "type": "uint256" },
+          { "internalType": "uint256", "name": "raised",       "type": "uint256" },
+          { "internalType": "uint256", "name": "spent",        "type": "uint256" },
+          { "internalType": "uint256", "name": "deadline",     "type": "uint256" },
+          { "internalType": "bool",    "name": "closed",       "type": "bool"    },
+          { "internalType": "bool",    "name": "refundIssued", "type": "bool"    },
+          { "internalType": "uint256", "name": "donorCount",   "type": "uint256" },
+          { "internalType": "uint256", "name": "spendCount",   "type": "uint256" },
+          { "internalType": "uint256", "name": "messageCount", "type": "uint256" }
+        ],
+        "internalType": "struct EcoFund.CampaignView[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_id", "type": "uint256" }
+    ],
+    "name": "getCampaignSpends",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "address payable", "name": "recipient",  "type": "address" },
+          { "internalType": "uint256",         "name": "amount",     "type": "uint256" },
+          { "internalType": "string",          "name": "purpose",    "type": "string"  },
+          { "internalType": "uint256",         "name": "timestamp",  "type": "uint256" }
+        ],
+        "internalType": "struct EcoFund.Spend[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_id", "type": "uint256" }
+    ],
+    "name": "getCampaignMessages",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "address", "name": "sender",    "type": "address" },
+          { "internalType": "string",  "name": "text",      "type": "string"  },
+          { "internalType": "uint256", "name": "timestamp", "type": "uint256" }
+        ],
+        "internalType": "struct EcoFund.Message[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_id", "type": "uint256" }
+    ],
+    "name": "getDonors",
+    "outputs": [{ "internalType": "address[]", "name": "", "type": "address[]" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_campaignId", "type": "uint256" },
+      { "internalType": "address", "name": "_donor",      "type": "address" }
+    ],
+    "name": "getDonation",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getBalance",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_id",   "type": "uint256" },
+      { "internalType": "address", "name": "_addr", "type": "address" }
+    ],
+    "name": "isCreator",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

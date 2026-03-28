@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EcoFund — Environmental Crowdfunding</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a0f0d;--bg2:#111a15;--bg3:#182419;
+  --border:rgba(74,200,100,0.13);--border2:rgba(74,200,100,0.28);
+  --green:#4ac864;--green2:#2d9e48;--gdim:rgba(74,200,100,0.09);
+  --amber:#f0a843;--adim:rgba(240,168,67,0.11);
+  --red:#e85c5c;--rdim:rgba(232,92,92,0.11);
+  --blue:#5ca8f0;--bdim:rgba(92,168,240,0.11);
+  --text:#e8f5e9;--text2:#8aab8e;--text3:#4d6e52;
+  --fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+  --r:12px;--rl:18px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 10% 20%,rgba(74,200,100,0.04),transparent 60%),radial-gradient(ellipse 60% 80% at 90% 80%,rgba(45,158,72,0.04),transparent 60%);pointer-events:none;z-index:0}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(10,15,13,0.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.2rem;letter-spacing:-0.02em;color:var(--green);text-decoration:none}
+.logo-icon{width:32px;height:32px;background:var(--gdim);border:1px solid var(--border2);border-radius:8px;display:grid;place-items:center;font-size:16px}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.net-pill{font-size:11px;padding:4px 10px;border-radius:99px;border:1px solid var(--border);color:var(--text3);display:none}
+.net-pill.wrong{border-color:rgba(232,92,92,0.4);color:var(--red);background:var(--rdim)}
+.net-pill.ok{border-color:var(--border2);color:var(--green);background:var(--gdim)}
+.wallet-pill{display:none;align-items:center;gap:8px;padding:5px 13px;background:var(--gdim);border:1px solid var(--border2);border-radius:99px;font-size:13px;color:var(--green)}
+.wdot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--r);font-family:var(--fb);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .18s;white-space:nowrap}
+.btn-primary{background:var(--green);color:#0a0f0d}.btn-primary:hover{background:#5fd878;transform:translateY(-1px)}
+.btn-secondary{background:transparent;color:var(--green);border:1px solid var(--border2)}.btn-secondary:hover{background:var(--gdim)}
+.btn-danger{background:var(--rdim);color:var(--red);border:1px solid rgba(232,92,92,0.2)}.btn-danger:hover{background:rgba(232,92,92,0.2)}
+.btn-amber{background:var(--adim);color:var(--amber);border:1px solid rgba(240,168,67,0.2)}.btn-amber:hover{background:rgba(240,168,67,0.2)}
+.btn-ghost{background:transparent;color:var(--text3);border:1px solid var(--border)}.btn-ghost:hover{color:var(--text2)}
+.btn-sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1200px;margin:0 auto;padding:0 2rem;position:relative;z-index:1}
+
+/* ── HERO ── */
+.hero{padding:4rem 0 2.5rem;text-align:center}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;background:var(--gdim);border:1px solid var(--border2);border-radius:99px;font-size:12px;color:var(--green);letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-bottom:1.2rem}
+.hero h1{font-family:var(--fh);font-size:clamp(2.2rem,5.5vw,4rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;margin-bottom:.9rem}
+.hero h1 span{color:var(--green)}
+.hero p{font-size:1rem;color:var(--text2);max-width:480px;margin:0 auto 1.8rem;font-weight:300}
+.hero-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:2.5rem}
+.stat{background:var(--bg2);padding:1.1rem 1.4rem;text-align:center;transition:background .2s}
+.stat:hover{background:var(--bg3)}
+.stat-v{font-family:var(--fh);font-size:1.45rem;font-weight:700;color:var(--green);display:block}
+.stat-l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+
+/* ── CONNECT WALL ── */
+.cwall{text-align:center;padding:5rem 2rem}
+.cwall-icon{width:78px;height:78px;background:var(--gdim);border:1px solid var(--border2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto 1.4rem}
+.cwall h2{font-family:var(--fh);font-size:1.55rem;font-weight:800;margin-bottom:.6rem}
+.cwall p{color:var(--text2);max-width:360px;margin:0 auto 1.6rem}
+
+/* ── NETWORK WARNING ── */
+.net-warn{background:var(--rdim);border:1px solid rgba(232,92,92,0.3);border-radius:var(--r);padding:1rem 1.25rem;margin-bottom:1.5rem;display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.net-warn p{color:var(--red);font-size:14px}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:2rem;overflow-x:auto}
+.tab{padding:10px 17px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s;font-family:var(--fb);background:none;border-top:none;border-left:none;border-right:none;white-space:nowrap}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+.tab:hover:not(.active){color:var(--text2)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* ── FILTER BAR ── */
+.fbar{display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.search-in{width:100%;padding:9px 14px 9px 35px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:14px;outline:none;transition:border-color .18s}
+.search-in:focus{border-color:var(--green)}
+
+/* ── CAMPAIGN GRID ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.2rem}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;transition:border-color .18s,transform .18s;animation:fadeUp .3s ease both}
+.card:hover{border-color:var(--border2);transform:translateY(-2px)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card-stripe{height:5px;background:linear-gradient(90deg,var(--green2),var(--green))}
+.card-stripe.ended{background:linear-gradient(90deg,#333,#555)}
+.card-stripe.full{background:linear-gradient(90deg,var(--amber),#f5c96a)}
+.card-body{padding:1.1rem}
+.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.cat-pill{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--green);font-weight:600;background:var(--gdim);padding:3px 9px;border-radius:99px}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
+.b-active{background:var(--gdim);color:var(--green)}
+.b-closed{background:rgba(100,100,100,.15);color:#888}
+.b-full{background:var(--adim);color:var(--amber)}
+.b-expired{background:var(--rdim);color:var(--red)}
+.card-title{font-family:var(--fh);font-size:.98rem;font-weight:700;margin-bottom:5px;color:var(--text);line-height:1.3}
+.card-desc{font-size:13px;color:var(--text2);margin-bottom:11px;line-height:1.5}
+.prog-bg{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-bottom:5px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:99px;transition:width .5s}
+.prog-fill.over{background:linear-gradient(90deg,var(--amber),#f5c96a)}
+.prog-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:11px}
+.prog-pct{font-weight:600;color:var(--green)}
+.info-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:11px}
+.info-cell{background:var(--bg3);border-radius:8px;padding:7px 8px;text-align:center}
+.ic-v{font-size:13px;font-weight:600;color:var(--text);display:block}
+.ic-l{font-size:10px;color:var(--text3)}
+.card-actions{display:flex;gap:7px;flex-wrap:wrap}
+
+/* ── MODALS ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);width:100%;max-width:540px;max-height:90vh;overflow-y:auto;transform:translateY(18px);transition:transform .22s}
+.overlay.open .modal{transform:translateY(0)}
+.modal.wide{max-width:680px}
+.mhead{padding:1.3rem 1.3rem .9rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.mtitle{font-family:var(--fh);font-size:1.05rem;font-weight:700}
+.mclose{width:30px;height:30px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer;display:grid;place-items:center;font-size:15px;transition:background .15s}
+.mclose:hover{background:var(--bg3);border-color:var(--border2)}
+.mbody{padding:1.3rem}
+.mfoot{padding:.9rem 1.3rem;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border)}
+
+/* ── FORM ── */
+.fg{margin-bottom:.95rem}
+.fl{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:5px}
+.fi,.fsel,.fta{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:14px;outline:none;transition:border-color .18s}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--green)}
+.fta{resize:vertical;min-height:76px}
+.fsel{appearance:none;cursor:pointer}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fhint{font-size:12px;color:var(--text3);margin-top:3px}
+
+/* ── NOTICES ── */
+.notice{border-radius:var(--r);padding:10px 14px;font-size:13px;display:flex;align-items:flex-start;gap:8px;margin-bottom:.9rem}
+.n-amber{background:var(--adim);border:1px solid rgba(240,168,67,.25);color:var(--amber)}
+.n-green{background:var(--gdim);border:1px solid var(--border2);color:var(--green)}
+.n-red{background:var(--rdim);border:1px solid rgba(232,92,92,.25);color:var(--red)}
+.n-blue{background:var(--bdim);border:1px solid rgba(92,168,240,.25);color:var(--blue)}
+
+/* ── DONATE INFO CARD ── */
+.dinfo{background:var(--gdim);border:1px solid var(--border2);border-radius:var(--r);padding:.85rem 1rem;margin-bottom:.9rem}
+.dinfo-t{font-weight:600;margin-bottom:3px}
+.dinfo-s{font-size:13px;color:var(--text2)}
+
+/* ── REPORT ── */
+.rcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.3rem;margin-bottom:1.1rem}
+.rtitle{font-family:var(--fh);font-size:1.02rem;font-weight:700;margin-bottom:.9rem;display:flex;align-items:center;gap:8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;margin-bottom:.9rem}
+.metric{background:var(--bg3);border-radius:10px;padding:.85rem;text-align:center}
+.mv{font-family:var(--fh);font-size:1.3rem;font-weight:700;color:var(--green);display:block}
+.mv.a{color:var(--amber)}.mv.b{color:var(--blue)}.mv.r{color:var(--red)}
+.ml{font-size:11px;color:var(--text3)}
+.abar{display:flex;height:24px;border-radius:7px;overflow:hidden;margin:9px 0}
+.aseg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;padding:0 8px;white-space:nowrap}
+.cbar-row{margin-bottom:9px}
+.cbar-meta{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px}
+.cbar-bg{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.cbar-fill{height:100%;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:99px}
+
+/* ── TX TABLE ── */
+.ttable{width:100%;border-collapse:collapse;font-size:13px}
+.ttable th{text-align:left;padding:7px 11px;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);font-weight:500}
+.ttable td{padding:9px 11px;border-bottom:1px solid var(--border);color:var(--text2)}
+.ttable tr:last-child td{border-bottom:none}
+.ttable tr:hover td{background:var(--bg3)}
+.txh{font-family:monospace;font-size:12px;color:var(--blue);cursor:pointer}
+
+/* ── DONOR ROW ── */
+.donor-row{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid var(--border)}
+.davatar{width:32px;height:32px;border-radius:50%;background:var(--gdim);border:1px solid var(--border2);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--green);flex-shrink:0}
+.daddr{font-family:monospace;font-size:13px;color:var(--text2)}
+.dright{margin-left:auto;text-align:right}
+.damt{font-weight:600;color:var(--green);font-size:13px}
+.dpct{font-size:11px;color:var(--text3)}
+
+/* ── SPEND ROW ── */
+.spend-row{display:flex;align-items:center;gap:9px;padding:10px;background:var(--bg3);border-radius:var(--r);margin-bottom:7px;border:1px solid var(--border)}
+.sl{flex:1}.st{font-size:14px;font-weight:500}.ss{font-size:12px;color:var(--text3)}
+
+/* ── TOAST ── */
+#toasts{position:fixed;bottom:1.4rem;right:1.4rem;z-index:999;display:flex;flex-direction:column;gap:7px}
+.toast{display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:var(--r);font-size:14px;font-weight:500;min-width:260px;animation:tIn .28s ease;border:1px solid}
+.toast.ok{background:var(--gdim);color:var(--green);border-color:var(--border2)}
+.toast.err{background:var(--rdim);color:var(--red);border-color:rgba(232,92,92,.3)}
+.toast.info{background:var(--bdim);color:var(--blue);border-color:rgba(92,168,240,.3)}
+.toast.warn{background:var(--adim);color:var(--amber);border-color:rgba(240,168,67,.3)}
+@keyframes tIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── SPINNER ── */
+.spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(74,200,100,.3);border-top-color:var(--green);border-radius:50%;animation:ro .65s linear infinite}
+@keyframes ro{to{transform:rotate(360deg)}}
+
+/* ── FULL LOADING ── */
+.fload{position:fixed;inset:0;background:rgba(10,15,13,.88);z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.fload .spin{width:34px;height:34px;border-width:3px}
+.fload-txt{color:var(--green);font-size:15px}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:3.5rem 1.5rem;color:var(--text3);grid-column:1/-1}
+.empty-i{font-size:2.6rem;margin-bottom:.7rem}
+.empty-t{font-family:var(--fh);font-size:1.05rem;font-weight:700;color:var(--text2);margin-bottom:.4rem}
+
+@media(max-width:640px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .frow{grid-template-columns:1fr}
+  .topbar{padding:0 1rem}
+  .wrap{padding:0 1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <a class="logo" href="#"><div class="logo-icon">🌿</div>EcoFund</a>
+  <div class="topbar-right">
+    <span class="net-pill" id="net-pill"></span>
+    <div class="wallet-pill" id="wpill"><div class="wdot"></div><span id="waddr"></span></div>
+    <button class="btn btn-primary" id="btn-connect" onclick="connectWallet()">🦊 Connect MetaMask</button>
+    <button class="btn btn-ghost btn-sm" id="btn-disc" style="display:none" onclick="disconnect()">Disconnect</button>
+  </div>
+</header>
+
+<!-- TOAST CONTAINER -->
+<div id="toasts"></div>
+
+<!-- FULL SCREEN LOADER -->
+<div class="fload" id="fload"><div class="spin"></div><div class="fload-txt" id="fload-txt">Loading…</div></div>
+
+<main>
+<div class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">🌍 Blockchain-powered environmental funding</div>
+    <h1>Fund the planet.<br/><span>On-chain.</span></h1>
+    <p>Transparent crowdfunding — automatic refunds, live spend tracking, and creator accountability baked in.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="requireWallet(openCreate)">+ Create Campaign</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">Browse ↓</button>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats" id="stats">
+    <div class="stat"><span class="stat-v" id="s1">—</span><span class="stat-l">Total Raised</span></div>
+    <div class="stat"><span class="stat-v" id="s2">—</span><span class="stat-l">Campaigns</span></div>
+    <div class="stat"><span class="stat-v" id="s3">—</span><span class="stat-l">Donations</span></div>
+    <div class="stat"><span class="stat-v" id="s4">—</span><span class="stat-l">Refunded</span></div>
+  </div>
+
+  <!-- CONNECT WALL -->
+  <div class="cwall" id="cwall">
+    <div class="cwall-icon">🦊</div>
+    <h2>Connect your wallet</h2>
+    <p>Connect MetaMask to create campaigns, donate, and access the full dashboard.</p>
+    <button class="btn btn-primary" onclick="connectWallet()">Connect MetaMask</button>
+    <p style="margin-top:1rem;font-size:13px;color:var(--text3)">No MetaMask? <a href="https://metamask.io" target="_blank" style="color:var(--green)">Download here →</a></p>
+  </div>
+
+  <!-- APP -->
+  <div id="app" style="display:none">
+
+    <!-- NETWORK WARNING -->
+    <div class="net-warn" id="net-warn">
+      <p>⚠️ Wrong network detected. Please switch to <strong>Hardhat Localhost</strong> (Chain ID: 31337)</p>
+      <button class="btn btn-danger btn-sm" onclick="switchNetwork()">Switch Network</button>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="active">Active Campaigns</button>
+      <button class="tab" data-tab="mine">My Campaigns</button>
+      <button class="tab" data-tab="past">Past Campaigns</button>
+      <button class="tab" data-tab="report">Reports</button>
+      <button class="tab" data-tab="mydon">My Donations</button>
+    </div>
+
+    <!-- ACTIVE -->
+    <div class="tab-pane active" id="tab-active">
+      <div class="fbar">
+        <div class="search-wrap"><span>🔍</span><input class="search-in" id="q" placeholder="Search…" oninput="renderActive()"/></div>
+        <select class="fsel" style="width:150px" id="fcat" onchange="renderActive()">
+          <option value="">All categories</option>
+          <option>Reforestation</option><option>Ocean Cleanup</option>
+          <option>Renewable Energy</option><option>Wildlife</option>
+          <option>Air Quality</option><option>Soil & Agriculture</option>
+        </select>
+        <select class="fsel" style="width:130px" id="fsort" onchange="renderActive()">
+          <option value="new">Newest</option>
+          <option value="end">Ending soon</option>
+          <option value="top">Most funded</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="loadAll()">↺ Refresh</button>
+      </div>
+      <div class="grid" id="g-active"></div>
+    </div>
+
+    <!-- MINE -->
+    <div class="tab-pane" id="tab-mine">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem">
+        <button class="btn btn-primary" onclick="openCreate()">+ New Campaign</button>
+      </div>
+      <div class="grid" id="g-mine"></div>
+    </div>
+
+    <!-- PAST -->
+    <div class="tab-pane" id="tab-past">
+      <div class="grid" id="g-past"></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="tab-pane" id="tab-report">
+      <div id="report-body"><div style="text-align:center;padding:3rem;color:var(--text3)">Loading…</div></div>
+    </div>
+
+    <!-- MY DONATIONS -->
+    <div class="tab-pane" id="tab-mydon">
+      <div id="mydon-body"></div>
+    </div>
+
+  </div>
+</div>
+</main>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- CREATE -->
+<div class="overlay" id="m-create">
+<div class="modal">
+  <div class="mhead"><span class="mtitle">🌱 New Campaign</span><button class="mclose" onclick="cm('m-create')">✕</button></div>
+  <div class="mbody">
+    <div class="fg"><label class="fl">Title *</label><input class="fi" id="ct" placeholder="e.g. Plant 10,000 Trees in the Amazon"/></div>
+    <div class="fg"><label class="fl">Description *</label><textarea class="fta" id="cd" placeholder="Describe your environmental project…"></textarea></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Goal (ETH) *</label><input class="fi" id="cg" type="number" min="0.001" step="0.001" placeholder="5.0"/></div>
+      <div class="fg"><label class="fl">Duration (days) *</label><input class="fi" id="cdays" type="number" min="1" max="365" placeholder="30"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Category</label>
+        <select class="fsel" id="ccat">
+          <option>Reforestation</option><option>Ocean Cleanup</option>
+          <option>Renewable Energy</option><option>Wildlife</option>
+          <option>Air Quality</option><option>Soil & Agriculture</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Location</label><input class="fi" id="cloc" placeholder="e.g. Amazon Basin, Brazil"/></div>
+    </div>
+    <div class="fg"><label class="fl">Impact milestone</label><input class="fi" id="cms" placeholder="e.g. 1 ETH = 500 trees planted"/><div class="fhint">Helps donors understand tangible impact.</div></div>
+  </div>
+  <div class="mfoot">
+    <button class="btn btn-secondary" onclick="cm('m-create')">Cancel</button>
+    <button class="btn btn-primary" id="btn-create" onclick="submitCreate()">Create Campaign</button>
+  </div>
+</div>
+</div>
+
+<!-- DONATE -->
+<div class="overlay" id="m-donate">
+<div class="modal">
+  <div class="mhead"><span class="mtitle">💚 Donate</span><button class="mclose" onclick="cm('m-donate')">✕</button></div>
+  <div class="mbody">
+    <div class="dinfo" id="don-info"></div>
+    <div class="fg"><label class="fl">Amount (ETH) *</label><input class="fi" id="damt" type="number" min="0.0001" step="0.0001" placeholder="0.1"/><div class="fhint" id="dhint"></div></div>
+    <div class="fg"><label class="fl">Message (optional)</label><input class="fi" id="dmsg" placeholder="Leave a message of support…"/></div>
+    <div class="notice n-amber">⚠️ If the campaign closes with unspent funds, you will be refunded proportionally.</div>
+  </div>
+  <div class="mfoot">
+    <button class="btn btn-secondary" onclick="cm('m-donate')">Cancel</button>
+    <button class="btn btn-primary" id="btn-donate" onclick="submitDonate()">Confirm Donation</button>
+  </div>
+</div>
+</div>
+
+<!-- SPEND -->
+<div class="overlay" id="m-spend">
+<div class="modal">
+  <div class="mhead"><span class="mtitle">💸 Spend Funds</span><button class="mclose" onclick="cm('m-spend')">✕</button></div>
+  <div class="mbody">
+    <div class="dinfo" id="sp-info"></div>
+    <div class="fg"><label class="fl">Recipient address *</label><input class="fi" id="sp-rec" placeholder="0x…"/></div>
+    <div class="fg"><label class="fl">Amount (ETH) *</label><input class="fi" id="sp-amt" type="number" min="0.0001" step="0.0001" placeholder="1.0" oninput="spHint()"/><div class="fhint" id="sp-hint"></div></div>
+    <div class="fg"><label class="fl">Purpose *</label><input class="fi" id="sp-pur" placeholder="e.g. Tree nursery supplies — Batch 1"/></div>
+    <div class="notice n-amber" id="sp-warn" style="display:none">⚠️ Remaining funds will be refunded to donors when the campaign closes.</div>
+  </div>
+  <div class="mfoot">
+    <button class="btn btn-secondary" onclick="cm('m-spend')">Cancel</button>
+    <button class="btn btn-primary" id="btn-spend" onclick="submitSpend()">Send Funds</button>
+  </div>
+</div>
+</div>
+
+<!-- CLOSE -->
+<div class="overlay" id="m-close">
+<div class="modal">
+  <div class="mhead"><span class="mtitle">⛔ Close Campaign</span><button class="mclose" onclick="cm('m-close')">✕</button></div>
+  <div class="mbody">
+    <p style="color:var(--text2);margin-bottom:1rem">Are you sure? This cannot be undone.</p>
+    <div class="notice n-amber" id="cl-note"></div>
+  </div>
+  <div class="mfoot">
+    <button class="btn btn-secondary" onclick="cm('m-close')">Cancel</button>
+    <button class="btn btn-danger" id="btn-cl" onclick="submitClose()">Close & Refund Donors</button>
+  </div>
+</div>
+</div>
+
+<!-- DETAIL -->
+<div class="overlay" id="m-detail">
+<div class="modal wide">
+  <div class="mhead"><span class="mtitle" id="det-t">Campaign</span><button class="mclose" onclick="cm('m-detail')">✕</button></div>
+  <div class="mbody" id="det-body"></div>
+  <div class="mfoot" id="det-foot"></div>
+</div>
+</div>
+
+<!-- ══════════════ SCRIPT ══════════════ -->
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+// CONTRACT_ADDRESS is set automatically from deployment.json
+// If that fails, paste your address here:
+let CONTRACT_ADDRESS = "";
+
+const HARDHAT_CHAIN_ID = 31337;
+const HARDHAT_CHAIN_HEX = "0x7A69";
+
+// ── MINIMAL ABI (only what we need) ──────────────────────────
+const ABI = [
+  "function campaignCount() view returns (uint256)",
+  "function campaigns(uint256) view returns (uint256 id, address creator, string title, string description, string category, string location, string milestone, uint256 goal, uint256 raised, uint256 spent, uint256 deadline, bool closed)",
+  "function donations(uint256, address) view returns (uint256)",
+  "function createCampaign(string,string,string,string,string,uint256,uint256) returns (uint256)",
+  "function donate(uint256) payable",
+  "function spendFunds(uint256,address,uint256,string)",
+  "function closeCampaign(uint256)",
+  "function getDonors(uint256) view returns (address[])",
+  "function getSpends(uint256) view returns (tuple(address recipient, uint256 amount, string purpose, uint256 timestamp)[])",
+  "function getAvailable(uint256) view returns (uint256)",
+  "function getContractBalance() view returns (uint256)",
+  "event CampaignCreated(uint256 indexed id, address indexed creator, string title, uint256 goal, uint256 deadline)",
+  "event Donated(uint256 indexed id, address indexed donor, uint256 amount)",
+  "event FundsSpent(uint256 indexed id, address indexed recipient, uint256 amount, string purpose)",
+  "event CampaignClosed(uint256 indexed id, uint256 refunded)",
+  "event Refunded(uint256 indexed id, address indexed donor, uint256 amount)"
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let provider, signer, contract;
+let account = null;
+let campaigns = [];
+let myDonations = {};   // campaignId => bigint wei
+let activeDonateId, activeSpendId, activeCloseId;
+let deploymentLoaded = false;
+
+// Load contract address from deployment.json at startup
+(async () => {
+  try {
+    const r = await fetch("deployment.json");
+    const d = await r.json();
+    if (d.contractAddress) CONTRACT_ADDRESS = d.contractAddress;
+    deploymentLoaded = true;
+  } catch(e) {
+    console.error("Failed to load deployment.json:", e);
+    deploymentLoaded = true; // Don't block even if fetch fails
+  }
+})();
+
+// ── HELPERS ───────────────────────────────────────────────────
+const fe  = w  => w !== undefined ? (+ethers.formatEther(w)).toFixed(4) + " ETH" : "—";
+const fa  = a  => a ? a.slice(0,6)+"…"+a.slice(-4) : "—";
+const fd  = ts => new Date(Number(ts)*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const ft  = ts => new Date(Number(ts)*1000).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const dl  = c  => Math.max(0, Math.ceil((Number(c.deadline)*1000 - Date.now())/86400000));
+const pct = c  => c.goal > 0n ? Number(c.raised * 100n / c.goal) : 0;
+const live= c  => !c.closed && dl(c) > 0;
+const mine= c  => account && c.creator.toLowerCase() === account.toLowerCase();
+
+function toast(msg, type="ok") {
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  const ic = {ok:"✅",err:"❌",info:"ℹ️",warn:"⚠️"};
+  t.innerHTML = `<span>${ic[type]||"•"}</span><span>${msg}</span>`;
+  document.getElementById("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 4200);
+}
+function load(show, txt="Processing…") {
+  document.getElementById("fload").style.display = show ? "flex" : "none";
+  document.getElementById("fload-txt").textContent = txt;
+}
+function om(id)  { document.getElementById(id).classList.add("open"); }
+function cm(id)  { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => { if(e.target===o) o.classList.remove("open"); }));
+function requireWallet(fn) { if(!account){ toast("Connect your wallet first","warn"); return; } fn(); }
+
+// ── NETWORK ───────────────────────────────────────────────────
+async function checkNetwork() {
+  if (!provider) return;
+  const net = await provider.getNetwork();
+  const chainId = Number(net.chainId);
+  const pill = document.getElementById("net-pill");
+  const warn = document.getElementById("net-warn");
+
+  pill.style.display = "inline-flex";
+  if (chainId === HARDHAT_CHAIN_ID) {
+    pill.textContent = "Hardhat Localhost";
+    pill.className = "net-pill ok";
+    warn.style.display = "none";
+  } else {
+    pill.textContent = net.name || "Chain "+chainId;
+    pill.className = "net-pill wrong";
+    warn.style.display = "flex";
+  }
+  return chainId === HARDHAT_CHAIN_ID;
+}
+
+async function switchNetwork() {
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: HARDHAT_CHAIN_HEX }]
+    });
+  } catch(e) {
+    // Network not added yet — add it
+    if (e.code === 4902) {
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: HARDHAT_CHAIN_HEX,
+            chainName: "Hardhat Localhost",
+            rpcUrls: ["http://127.0.0.1:8545"],
+            nativeCurrency: { name:"Ether", symbol:"ETH", decimals:18 }
+          }]
+        });
+      } catch(e2) {
+        toast("Could not add network: "+e2.message,"err");
+      }
+    } else {
+      toast("Could not switch network: "+e.message,"err");
+    }
+  }
+}
+
+// ── WALLET ────────────────────────────────────────────────────
+async function connectWallet() {
+  // Wait for deployment to load
+  let attempts = 0;
+  while (!deploymentLoaded && attempts < 50) {
+    await new Promise(r => setTimeout(r, 100));
+    attempts++;
+  }
+  
+  if (!window.ethereum) {
+    toast("MetaMask not found — please install it","err");
+    window.open("https://metamask.io","_blank");
+    return;
+  }
+  try {
+    load(true, "Connecting wallet…");
+    const accounts = await window.ethereum.request({ method:"eth_requestAccounts" });
+    account = accounts[0];
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer   = await provider.getSigner();
+
+    // UI
+    document.getElementById("wpill").style.display = "flex";
+    document.getElementById("waddr").textContent   = fa(account);
+    document.getElementById("btn-connect").style.display = "none";
+    document.getElementById("btn-disc").style.display    = "";
+    document.getElementById("cwall").style.display = "none";
+    document.getElementById("app").style.display   = "block";
+
+    const ok = await checkNetwork();
+    if (!ok) { toast("Wrong network — please switch to Hardhat Localhost","warn"); }
+
+    initContract();
+    await loadAll();
+    toast("Wallet connected ✓");
+  } catch(e) {
+    if (e.code === 4001) toast("Connection rejected","warn");
+    else toast("Connection failed: "+e.message,"err");
+  } finally { load(false); }
+}
+
+function disconnect() {
+  account = null; provider = null; signer = null; contract = null;
+  campaigns = []; myDonations = {};
+  document.getElementById("wpill").style.display = "none";
+  document.getElementById("btn-connect").style.display = "";
+  document.getElementById("btn-disc").style.display    = "none";
+  document.getElementById("net-pill").style.display    = "none";
+  document.getElementById("cwall").style.display = "";
+  document.getElementById("app").style.display   = "none";
+  document.getElementById("net-warn").style.display = "none";
+  toast("Disconnected","info");
+}
+
+function initContract() {
+  if (!CONTRACT_ADDRESS) {
+    toast("Contract address not found. Did you run 'npm run deploy:local'?","err");
+    console.error("CONTRACT_ADDRESS is empty. Make sure deployment.json exists and has contractAddress field.");
+    return;
+  }
+  contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+}
+
+// MetaMask listeners
+if (window.ethereum) {
+  window.ethereum.on("accountsChanged", accs => {
+    if (accs.length) { account = accs[0]; document.getElementById("waddr").textContent = fa(account); loadAll(); }
+    else disconnect();
+  });
+  window.ethereum.on("chainChanged", () => { checkNetwork(); loadAll(); });
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("tab-"+t.dataset.tab).classList.add("active");
+  if (t.dataset.tab === "report") renderReport();
+  if (t.dataset.tab === "mydon")  renderMyDon();
+  if (t.dataset.tab === "mine")   renderMine();
+  if (t.dataset.tab === "past")   renderPast();
+}));
+
+// ── LOAD DATA ─────────────────────────────────────────────────
+async function loadAll() {
+  if (!contract) return;
+  try {
+    load(true, "Loading campaigns…");
+    const count = Number(await contract.campaignCount());
+    campaigns = [];
+
+    for (let i = 1; i <= count; i++) {
+      const c = await contract.campaigns(i);
+      campaigns.push({
+        id: c.id, creator: c.creator, title: c.title,
+        description: c.description, category: c.category,
+        location: c.location, milestone: c.milestone,
+        goal: c.goal, raised: c.raised, spent: c.spent,
+        deadline: c.deadline, closed: c.closed
+      });
+    }
+
+    // Load my donations
+    myDonations = {};
+    for (const c of campaigns) {
+      const amt = await contract.donations(c.id, account);
+      if (amt > 0n) myDonations[Number(c.id)] = amt;
+    }
+
+    renderActive(); renderMine(); renderPast();
+    updateStats();
+  } catch(e) {
+    console.error(e);
+    toast("Error loading: "+parseErr(e),"err");
+  } finally { load(false); }
+}
+
+// ── STATS ─────────────────────────────────────────────────────
+function updateStats() {
+  const raised   = campaigns.reduce((s,c) => s+c.raised, 0n);
+  const donations= campaigns.reduce((s,c) => s+Number(c.id), 0); // placeholder
+  const refunded = campaigns.filter(c=>c.closed).reduce((s,c)=>s+(c.raised-c.spent),0n);
+  document.getElementById("s1").textContent = fe(raised);
+  document.getElementById("s2").textContent = campaigns.length;
+  document.getElementById("s3").textContent = Object.keys(myDonations).length + " backed";
+  document.getElementById("s4").textContent = fe(refunded);
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function renderActive() {
+  const q    = (document.getElementById("q").value||"").toLowerCase();
+  const cat  = document.getElementById("fcat").value;
+  const sort = document.getElementById("fsort").value;
+  let list   = campaigns.filter(c => live(c));
+  if (q)   list = list.filter(c => c.title.toLowerCase().includes(q)||c.description.toLowerCase().includes(q));
+  if (cat) list = list.filter(c => c.category === cat);
+  if (sort==="end") list.sort((a,b)=>Number(a.deadline)-Number(b.deadline));
+  else if (sort==="top") list.sort((a,b)=>pct(b)-pct(a));
+  else list.sort((a,b)=>Number(b.id)-Number(a.id));
+  renderGrid("g-active", list);
+}
+function renderMine() { renderGrid("g-mine", campaigns.filter(mine)); }
+function renderPast() { renderGrid("g-past", campaigns.filter(c=>!live(c))); }
+
+function renderGrid(gid, list) {
+  const g = document.getElementById(gid);
+  if (!list.length) {
+    g.innerHTML = `<div class="empty"><div class="empty-i">🌱</div><div class="empty-t">No campaigns here yet</div><p>Be the first to make a difference.</p></div>`;
+    return;
+  }
+  g.innerHTML = list.map(c => cardHTML(c)).join("");
+}
+
+function cardHTML(c) {
+  const p   = pct(c);
+  const lv  = live(c);
+  const mn  = mine(c);
+  const full= p >= 100;
+  const stripeCls = !lv ? "ended" : full ? "full" : "";
+  const statusTxt = c.closed ? "Closed" : !lv ? "Expired" : full ? "Goal Reached" : "Active";
+  const badgeCls  = c.closed ? "b-closed" : !lv ? "b-expired" : full ? "b-full" : "b-active";
+
+  return `<div class="card">
+    <div class="card-stripe ${stripeCls}"></div>
+    <div class="card-body">
+      <div class="card-top">
+        <span class="cat-pill">${c.category}</span>
+        <span class="badge ${badgeCls}">${statusTxt}</span>
+      </div>
+      <div class="card-title">${c.title}</div>
+      <div class="card-desc">${c.description.slice(0,100)}…</div>
+      <div class="prog-bg"><div class="prog-fill ${full?"over":""}" style="width:${Math.min(p,100)}%"></div></div>
+      <div class="prog-row">
+        <span>${fe(c.raised)} raised</span>
+        <span class="prog-pct">${p}%</span>
+        <span>of ${fe(c.goal)}</span>
+      </div>
+      <div class="info-row">
+        <div class="info-cell"><span class="ic-v">${lv?dl(c)+"d":"—"}</span><span class="ic-l">${lv?"Days left":"Ended"}</span></div>
+        <div class="info-cell"><span class="ic-v">${fe(c.spent)}</span><span class="ic-l">Spent</span></div>
+        <div class="info-cell"><span class="ic-v">${fe(c.raised-c.spent)}</span><span class="ic-l">Available</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openDetail(${c.id})">Details</button>
+        ${lv && !mn ? `<button class="btn btn-primary btn-sm" onclick="openDonate(${c.id})">💚 Donate</button>` : ""}
+        ${mn && lv  ? `<button class="btn btn-amber btn-sm" onclick="openSpend(${c.id})">💸 Spend</button>` : ""}
+        ${mn && lv  ? `<button class="btn btn-danger btn-sm" onclick="openClose(${c.id})">⛔ Close</button>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── CREATE ────────────────────────────────────────────────────
+function openCreate() { om("m-create"); }
+
+async function submitCreate() {
+  const title = document.getElementById("ct").value.trim();
+  const desc  = document.getElementById("cd").value.trim();
+  const goal  = document.getElementById("cg").value;
+  const days  = document.getElementById("cdays").value;
+  if (!title||!desc||!goal||!days) { toast("Fill all required fields","warn"); return; }
+  if (+goal<=0) { toast("Goal must be > 0","warn"); return; }
+
+  const btn = document.getElementById("btn-create");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Waiting…';
+  try {
+    load(true,"Creating campaign…");
+    const tx = await contract.createCampaign(
+      title, desc,
+      document.getElementById("ccat").value,
+      document.getElementById("cloc").value.trim(),
+      document.getElementById("cms").value.trim(),
+      ethers.parseEther(goal),
+      parseInt(days)
+    );
+    load(true,"Confirming…");
+    await tx.wait();
+    cm("m-create");
+    ["ct","cd","cg","cdays","cloc","cms"].forEach(id=>document.getElementById(id).value="");
+    await loadAll();
+    document.querySelector('[data-tab="mine"]').click();
+    toast("Campaign created! 🌱");
+  } catch(e) { toast(parseErr(e),"err"); }
+  finally { btn.disabled=false; btn.textContent="Create Campaign"; load(false); }
+}
+
+// ── DONATE ────────────────────────────────────────────────────
+function openDonate(id) {
+  requireWallet(() => {
+    activeDonateId = id;
+    const c = campaigns.find(x=>Number(x.id)===id);
+    if(!c) return;
+    document.getElementById("don-info").innerHTML = `
+      <div class="dinfo-t">${c.title}</div>
+      <div class="dinfo-s">${fe(c.raised)} raised · Goal: ${fe(c.goal)} · ${dl(c)} days left</div>`;
+    document.getElementById("dhint").textContent = c.milestone ? "💡 "+c.milestone : "";
+    document.getElementById("damt").value="";
+    document.getElementById("dmsg").value="";
+    om("m-donate");
+  });
+}
+
+async function submitDonate() {
+  const amt = document.getElementById("damt").value;
+  if (!amt||+amt<=0) { toast("Enter a valid amount","warn"); return; }
+  const btn = document.getElementById("btn-donate");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Confirm in MetaMask…';
+  try {
+    load(true,"Sending donation…");
+    const tx = await contract.donate(activeDonateId, { value: ethers.parseEther(amt) });
+    load(true,"Confirming…");
+    await tx.wait();
+    cm("m-donate");
+    await loadAll();
+    toast(`Donated ${amt} ETH 🎉`);
+  } catch(e) { toast(parseErr(e),"err"); }
+  finally { btn.disabled=false; btn.textContent="Confirm Donation"; load(false); }
+}
+
+// ── SPEND ─────────────────────────────────────────────────────
+function openSpend(id) {
+  const c = campaigns.find(x=>Number(x.id)===id);
+  if(!c||!mine(c)) { toast("Only the creator can spend","err"); return; }
+  activeSpendId = id;
+  const avail = c.raised - c.spent;
+  document.getElementById("sp-info").innerHTML = `
+    <div class="dinfo-t">${c.title}</div>
+    <div class="dinfo-s">Available: ${fe(avail)} (Raised: ${fe(c.raised)})</div>`;
+  document.getElementById("sp-amt").value="";
+  document.getElementById("sp-rec").value="";
+  document.getElementById("sp-pur").value="";
+  document.getElementById("sp-hint").textContent = "Max: "+fe(avail);
+  document.getElementById("sp-warn").style.display="none";
+  om("m-spend");
+}
+
+function spHint() {
+  const c = campaigns.find(x=>Number(x.id)===activeSpendId);
+  if(!c) return;
+  const avail = parseFloat(ethers.formatEther(c.raised-c.spent));
+  const spend = parseFloat(document.getElementById("sp-amt").value)||0;
+  const rem   = avail - spend;
+  document.getElementById("sp-hint").textContent = `After send: ${rem.toFixed(4)} ETH remaining`;
+  document.getElementById("sp-warn").style.display = rem > 0.0001 ? "" : "none";
+}
+
+async function submitSpend() {
+  const rec = document.getElementById("sp-rec").value.trim();
+  const amt = document.getElementById("sp-amt").value;
+  const pur = document.getElementById("sp-pur").value.trim();
+  if(!rec||!amt||!pur) { toast("Fill all fields","warn"); return; }
+  if(!ethers.isAddress(rec)) { toast("Invalid recipient address","err"); return; }
+  const btn = document.getElementById("btn-spend");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Confirm in MetaMask…';
+  try {
+    load(true,"Sending funds…");
+    const tx = await contract.spendFunds(activeSpendId, rec, ethers.parseEther(amt), pur);
+    load(true,"Confirming…");
+    await tx.wait();
+    cm("m-spend");
+    await loadAll();
+    toast(`${amt} ETH sent for "${pur}" 💸`);
+  } catch(e) { toast(parseErr(e),"err"); }
+  finally { btn.disabled=false; btn.textContent="Send Funds"; load(false); }
+}
+
+// ── CLOSE ─────────────────────────────────────────────────────
+function openClose(id) {
+  const c = campaigns.find(x=>Number(x.id)===id);
+  if(!c||!mine(c)) { toast("Only the creator can close","err"); return; }
+  activeCloseId = id;
+  const unspent = c.raised - c.spent;
+  document.getElementById("cl-note").textContent = Number(unspent) > 0
+    ? `⚠️ ${fe(unspent)} will be refunded to donors proportionally on-chain.`
+    : "All funds already spent. No refunds will be issued.";
+  om("m-close");
+}
+
+async function submitClose() {
+  const btn = document.getElementById("btn-cl");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Closing…';
+  try {
+    load(true,"Closing campaign & refunding…");
+    const tx = await contract.closeCampaign(activeCloseId);
+    await tx.wait();
+    cm("m-close");
+    await loadAll();
+    toast("Campaign closed. Refunds issued on-chain 🔄");
+  } catch(e) { toast(parseErr(e),"err"); }
+  finally { btn.disabled=false; btn.textContent="Close & Refund Donors"; load(false); }
+}
+
+// ── DETAIL ────────────────────────────────────────────────────
+async function openDetail(id) {
+  const c = campaigns.find(x=>Number(x.id)===id);
+  if(!c) return;
+  document.getElementById("det-t").textContent = c.title;
+  document.getElementById("det-body").innerHTML = '<div style="text-align:center;padding:2rem"><div class="spin"></div></div>';
+  document.getElementById("det-foot").innerHTML = "";
+  om("m-detail");
+  try {
+    const [spends, donors] = await Promise.all([
+      contract.getSpends(id),
+      contract.getDonors(id)
+    ]);
+    const donorAmts = await Promise.all(donors.map(async d => ({
+      addr:d, amt: await contract.donations(id, d)
+    })));
+    donorAmts.sort((a,b) => b.amt > a.amt ? 1 : -1);
+    const p = pct(c);
+    const lv = live(c);
+
+    document.getElementById("det-body").innerHTML = `
+      <div style="margin-bottom:.9rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="cat-pill">${c.category}</span>
+        ${c.location?`<span style="color:var(--text3);font-size:13px">📍 ${c.location}</span>`:""}
+        <span style="color:var(--text3);font-size:13px">👤 ${fa(c.creator)}</span>
+        <span style="color:var(--text3);font-size:13px">📅 Deadline: ${fd(c.deadline)}</span>
+      </div>
+      <p style="color:var(--text2);margin-bottom:1.1rem">${c.description}</p>
+      ${c.milestone?`<div class="notice n-green">💡 ${c.milestone}</div>`:""}
+      <div class="prog-bg"><div class="prog-fill ${p>=100?"over":""}" style="width:${Math.min(p,100)}%"></div></div>
+      <div class="prog-row" style="margin-bottom:1.3rem">
+        <span>${fe(c.raised)} raised</span><span class="prog-pct">${p}%</span><span>of ${fe(c.goal)}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.3rem">
+        <div class="metric"><span class="mv">${fe(c.raised)}</span><span class="ml">Total Raised</span></div>
+        <div class="metric"><span class="mv a">${fe(c.spent)}</span><span class="ml">Spent</span></div>
+        <div class="metric"><span class="mv b">${fe(c.raised-c.spent)}</span><span class="ml">Available</span></div>
+      </div>
+
+      ${spends.length?`
+        <div style="margin-bottom:1.2rem">
+          <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Spend history (${spends.length})</div>
+          ${[...spends].map(s=>`
+            <div class="spend-row">
+              <div class="sl"><div class="st">${s.purpose}</div><div class="ss">${ft(s.timestamp)} · To: ${fa(s.recipient)}</div></div>
+              <div style="font-weight:600;color:var(--amber)">${fe(s.amount)}</div>
+            </div>`).join("")}
+        </div>`:""}
+
+      ${donorAmts.length?`
+        <div style="margin-bottom:1.2rem">
+          <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Donors (${donorAmts.length})</div>
+          ${donorAmts.slice(0,8).map(d=>`
+            <div class="donor-row">
+              <div class="davatar">${d.addr.slice(2,4).toUpperCase()}</div>
+              <div class="daddr">${fa(d.addr)}</div>
+              <div class="dright">
+                <div class="damt">${fe(d.amt)}</div>
+                <div class="dpct">${c.raised>0n?Number(d.amt*100n/c.raised):0}%</div>
+              </div>
+            </div>`).join("")}
+          ${donorAmts.length>8?`<div style="font-size:12px;color:var(--text3);padding:6px 0">+${donorAmts.length-8} more donors</div>`:""}
+        </div>`:""}
+    `;
+
+    document.getElementById("det-foot").innerHTML = `
+      ${lv && !mine(c) ? `<button class="btn btn-primary" onclick="cm('m-detail');openDonate(${id})">💚 Donate</button>` : ""}
+      ${mine(c) && lv  ? `<button class="btn btn-amber" onclick="cm('m-detail');openSpend(${id})">💸 Spend</button>` : ""}
+      ${mine(c) && lv  ? `<button class="btn btn-danger" onclick="cm('m-detail');openClose(${id})">⛔ Close</button>` : ""}
+      <button class="btn btn-secondary" onclick="cm('m-detail')">Close</button>
+    `;
+  } catch(e) {
+    document.getElementById("det-body").innerHTML = `<div class="notice n-red">Failed to load: ${parseErr(e)}</div>`;
+  }
+}
+
+// ── REPORT ────────────────────────────────────────────────────
+async function renderReport() {
+  const el = document.getElementById("report-body");
+  el.innerHTML = '<div style="text-align:center;padding:3rem"><div class="spin"></div></div>';
+  try {
+    const totalRaised  = campaigns.reduce((s,c)=>s+c.raised,0n);
+    const totalSpent   = campaigns.reduce((s,c)=>s+c.spent,0n);
+    const totalUnspent = totalRaised - totalSpent;
+    const activeCnt    = campaigns.filter(c=>live(c)).length;
+    const closedCnt    = campaigns.filter(c=>c.closed).length;
+    const myTotal      = Object.values(myDonations).reduce((s,v)=>s+v,0n);
+    const spentPct     = totalRaised>0n ? Number(totalSpent*100n/totalRaised) : 0;
+    const unspentPct   = 100 - spentPct;
+
+    let contractBal = 0n;
+    try { contractBal = await contract.getContractBalance(); } catch(e){}
+
+    const catMap = {};
+    campaigns.forEach(c=>{ catMap[c.category]=(catMap[c.category]||0n)+c.raised; });
+    const catList = Object.entries(catMap).sort((a,b)=>b[1]>a[1]?1:-1);
+
+    el.innerHTML = `
+      <div class="rcard">
+        <div class="rtitle">📊 Platform Overview</div>
+        <div class="mgrid">
+          <div class="metric"><span class="mv">${fe(totalRaised)}</span><span class="ml">Total Raised</span></div>
+          <div class="metric"><span class="mv a">${fe(totalSpent)}</span><span class="ml">Total Spent</span></div>
+          <div class="metric"><span class="mv b">${fe(totalUnspent)}</span><span class="ml">Unspent</span></div>
+          <div class="metric"><span class="mv b">${fe(contractBal)}</span><span class="ml">Contract Balance</span></div>
+          <div class="metric"><span class="mv">${campaigns.length}</span><span class="ml">Total Campaigns</span></div>
+          <div class="metric"><span class="mv">${activeCnt}</span><span class="ml">Active</span></div>
+          <div class="metric"><span class="mv">${closedCnt}</span><span class="ml">Closed</span></div>
+        </div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:6px">Fund allocation</div>
+        <div class="abar">
+          <div class="aseg" style="flex:${spentPct||1};background:var(--amber);color:#0a0f0d">${spentPct>8?spentPct+"% spent":""}</div>
+          <div class="aseg" style="flex:${unspentPct||1};background:var(--green);color:#0a0f0d">${unspentPct>8?unspentPct+"% unspent":""}</div>
+        </div>
+        <div style="display:flex;gap:16px;font-size:12px;color:var(--text3);margin-top:5px">
+          <span><span style="color:var(--amber)">■</span> Spent (${spentPct}%)</span>
+          <span><span style="color:var(--green)">■</span> Unspent (${unspentPct}%)</span>
+        </div>
+      </div>
+
+      <div class="rcard">
+        <div class="rtitle">💚 Your Contribution</div>
+        <div class="mgrid">
+          <div class="metric"><span class="mv">${fe(myTotal)}</span><span class="ml">Total Donated</span></div>
+          <div class="metric"><span class="mv">${Object.keys(myDonations).length}</span><span class="ml">Campaigns Backed</span></div>
+          <div class="metric"><span class="mv" style="font-size:.85rem;word-break:break-all">${fa(account)}</span><span class="ml">Your Address</span></div>
+        </div>
+      </div>
+
+      ${catList.length?`
+      <div class="rcard">
+        <div class="rtitle">🌿 Funding by Category</div>
+        ${catList.map(([cat,amt])=>{
+          const share = totalRaised>0n ? Number(amt*100n/totalRaised) : 0;
+          return `<div class="cbar-row">
+            <div class="cbar-meta"><span style="color:var(--text2)">${cat}</span><span style="font-weight:600;color:var(--green)">${fe(amt)} · ${share}%</span></div>
+            <div class="cbar-bg"><div class="cbar-fill" style="width:${share}%"></div></div>
+          </div>`;
+        }).join("")}
+      </div>`:""}
+
+      <div class="rcard">
+        <div class="rtitle">📋 Campaign Summary</div>
+        <div style="overflow-x:auto">
+          <table class="ttable">
+            <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Raised</th><th>Spent</th><th>Status</th><th>Deadline</th></tr></thead>
+            <tbody>
+              ${campaigns.map(c=>{
+                const lv=live(c);
+                const s=c.closed?"b-closed":!lv?"b-expired":"b-active";
+                const t=c.closed?"Closed":!lv?"Expired":"Active";
+                return `<tr>
+                  <td style="color:var(--text3)">${c.id}</td>
+                  <td style="color:var(--text);cursor:pointer" onclick="openDetail(${c.id})">${c.title}</td>
+                  <td>${c.category}</td>
+                  <td style="color:var(--green)">${fe(c.raised)}</td>
+                  <td style="color:var(--amber)">${fe(c.spent)}</td>
+                  <td><span class="badge ${s}">${t}</span></td>
+                  <td>${fd(c.deadline)}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } catch(e) {
+    el.innerHTML = `<div class="notice n-red">Error loading report: ${parseErr(e)}</div>`;
+  }
+}
+
+// ── MY DONATIONS ──────────────────────────────────────────────
+async function renderMyDon() {
+  const el = document.getElementById("mydon-body");
+  const backed = campaigns.filter(c => myDonations[Number(c.id)]);
+  if (!backed.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-i">💚</div><div class="empty-t">No donations yet</div><p>Browse active campaigns and make your first contribution.</p><button class="btn btn-primary" style="margin-top:1rem" onclick="document.querySelector('[data-tab=active]').click()">Browse Campaigns</button></div>`;
+    return;
+  }
+  el.innerHTML = backed.map(c => {
+    const myAmt  = myDonations[Number(c.id)];
+    const share  = c.raised>0n ? Number(myAmt*100n/c.raised) : 0;
+    const unspent= c.raised - c.spent;
+    const myRef  = (c.closed && unspent>0n) ? myAmt*unspent/c.raised : 0n;
+    const lv     = live(c);
+    return `<div class="rcard">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+        <div>
+          <div style="font-family:var(--fh);font-size:.98rem;font-weight:700;margin-bottom:3px">${c.title}</div>
+          <div style="font-size:13px;color:var(--text3)">${c.category} · Creator: ${fa(c.creator)}</div>
+        </div>
+        <span class="badge ${c.closed?"b-closed":lv?"b-active":"b-expired"}">${c.closed?"Closed":lv?"Active":"Expired"}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:.9rem">
+        <div class="metric"><span class="mv">${fe(myAmt)}</span><span class="ml">My Donation</span></div>
+        <div class="metric"><span class="mv">${share}%</span><span class="ml">My Share</span></div>
+        <div class="metric"><span class="mv a">${fe(c.spent)}</span><span class="ml">Spent</span></div>
+        <div class="metric"><span class="mv ${myRef>0n?"b":""}">${myRef>0n?fe(myRef):"—"}</span><span class="ml">${myRef>0n?"My Refund":"Refund"}</span></div>
+      </div>
+      <div class="prog-bg" style="margin-top:.9rem"><div class="prog-fill ${pct(c)>=100?"over":""}" style="width:${Math.min(pct(c),100)}%"></div></div>
+      <div class="prog-row"><span>${fe(c.raised)}</span><span class="prog-pct">${pct(c)}%</span><span>Goal: ${fe(c.goal)}</span></div>
+      <div style="display:flex;gap:7px;margin-top:9px">
+        <button class="btn btn-secondary btn-sm" onclick="openDetail(${c.id})">View Details</button>
+        ${lv?`<button class="btn btn-primary btn-sm" onclick="openDonate(${c.id})">Donate More</button>`:""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── ERROR PARSER ──────────────────────────────────────────────
+function parseErr(e) {
+  if (e.code===4001||e.code==="ACTION_REJECTED") return "Transaction rejected";
+  if (e.reason) return e.reason;
+  const m = e.message||"";
+  const match = m.match(/reverted with reason string '(.+?)'/);
+  if (match) return match[1];
+  if (m.includes("insufficient funds")) return "Insufficient ETH balance";
+  if (m.includes("user rejected")) return "Transaction rejected";
+  return m.slice(0,100)||"Unknown error";
+}
+</script>
+</body>
+</html>
